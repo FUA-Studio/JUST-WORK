@@ -70,7 +70,7 @@ img { display: block; }
 svg { width: 100%; height: 100%; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.brand-logo { border-radius: 9px; }
+.brand-logo { border-radius: 9px; image-rendering: pixelated; }
 
 .app {
   display: grid;

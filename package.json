@@ -1,7 +1,7 @@
 {
   "name": "fua-just-working",
   "productName": "JUST WORK",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "FUA JUST Working (JUST WORK) - a light, clean desktop work assistant by FUA Studio. Three modes: Just Working (everyday), Agent (coding/tech), Urgent (fast & cheap).",
   "main": "main.js",
   "author": "FUA Studio",
@@ -38,9 +38,11 @@
       "artifactName": "JUST-WORK-${version}-${arch}.${ext}"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "createDesktopShortcut": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "portable": {
       "artifactName": "JUST-WORK-${version}-portable.exe"

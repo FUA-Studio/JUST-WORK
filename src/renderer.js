@@ -381,8 +381,10 @@
   function closeUsage() {
     const el = $("#usage");
     el.classList.remove("open");
-    setTimeout(() => { el.hidden = true; }, 220);
-    hideScrimIfIdle();
+    setTimeout(() => {
+      el.hidden = true;
+      hideScrimIfIdle();
+    }, 220);
   }
 
   function usageDays(range) {
@@ -804,10 +806,11 @@
   }
 
   function hideScrimIfIdle() {
-    if (!$("#usage").hidden) return; // 用量面板在用遮罩
-    if ($("#drawer").hidden || !$("#drawer").classList.contains("open")) {
-      if ($("#library").hidden) $("#scrim").hidden = true;
-    }
+    // 三个面板都关掉了，才撤掉全屏遮罩（虚化）；任一还开着就保留
+    const usageOpen = !$("#usage").hidden;
+    const libOpen = !$("#library").hidden;
+    const drawerOpen = !$("#drawer").hidden && $("#drawer").classList.contains("open");
+    if (!usageOpen && !libOpen && !drawerOpen) $("#scrim").hidden = true;
   }
 
   function buildForm(skill) {

@@ -8,7 +8,7 @@
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.0.3-blue.svg" alt="version"/>
+<img src="https://img.shields.io/badge/version-1.0.4-blue.svg" alt="version"/>
 <img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="license"/>
 <img src="https://img.shields.io/badge/Electron-31-blueviolet.svg" alt="electron"/>
 <img src="https://img.shields.io/badge/skills-120-orange.svg" alt="skills"/>
@@ -35,8 +35,8 @@
 
 Windows x64，两个都是单文件 exe，不用解压：
 
-- 安装包：`JUST-WORK-1.0.3-x64.exe`（双击安装）
-- 便携版：`JUST-WORK-1.0.3-portable.exe`（双击直接跑，不写注册表）
+- 安装包：`JUST-WORK-1.0.4-x64.exe`（双击安装，向导式，**可自选安装目录**）
+- 便携版：`JUST-WORK-1.0.4-portable.exe`（双击直接跑，不写注册表）
 
 到 [Releases](https://github.com/FUA-Studio/JUST-WORK/releases) 下载。
 
@@ -96,6 +96,10 @@ npm run dist:win # 出安装包 + 便携 exe
 
 ## 更新日志
 
+- **v1.0.4**
+  - 修复：打开「用量」等面板关闭后，全屏虚化（遮罩）残留不撤除的 bug。
+  - 安装包改为向导式，**可自选安装目录**（原为一键安装、固定路径）。
+  - 像素 logo 按像素块渲染（`image-rendering: pixelated`），侧栏不再发糊。
 - **v1.0.3**
   - 新增用量管理：每日真实 token 用量（输入 / 输出 / 合计）+ 柱状图（近 7 / 30 / 60 日、全部）+ 每日限额，到限自动暂停模型调用。
   - 模型预置扩充：GPT 5.5→6.2（旗舰 `gpt-6.2-astra`）、Claude 四系（fable / opus / sonnet / haiku）、DeepSeek 两档；模型 ID 按各家官方源核对。

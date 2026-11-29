@@ -39,6 +39,26 @@ async function api(method, url, body) {
   if (!r.ok) { console.error(`  ! ${method} ${url.replace(API, '')} -> ${r.status}`); console.error('    ' + String(text).slice(0, 300)); process.exit(1); }
   return json;
 }
+// 同上，但失败时抛错（供需要重试的步骤用）
+async function apiThrow(method, url, body) {
+  const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  let json; try { json = JSON.parse(text); } catch { json = text; }
+  if (!r.ok) { const e = new Error(method + ' ' + url.replace(API, '') + ' -> ' + r.status + ' ' + String(text).slice(0, 200)); e.status = r.status; throw e; }
+  return json;
+}
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+// 带退避重试（Git Data 建 tree 后立刻 commit 偶发 "not a valid tree"，属传播延迟）
+async function withRetry(fn, label, tries = 6, base = 2000) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= tries) throw e;
+      console.log(`  … ${label} 重试 ${i}/${tries - 1}（${e.message.slice(0, 80)}），等 ${base * i}ms`);
+      await sleep(base * i);
+    }
+  }
+}
 
 // ---------- 1) blobs ----------
 const blobShas = {};
@@ -67,7 +87,10 @@ async function createTree(relDir) {
   const bad = entries.filter((e) => !e.sha || (e.type === 'tree' && !e.sha));
   if (bad.length) throw new Error('createTree<' + relDir + '> has entry with missing sha: ' + JSON.stringify(bad));
   console.log('  tree<' + relDir + '> ' + entries.length + ' entries');
-  const j = await api('POST', API + '/git/trees', { tree: entries });
+  const j = await withRetry(
+    () => apiThrow('POST', API + '/git/trees', { tree: entries }),
+    'tree<' + relDir + '>'
+  );
   return j.sha; // the new tree sha is top-level, not .tree.sha
 }
 
@@ -83,21 +106,21 @@ async function createTree(relDir) {
     if (commits[0]) parent = commits[0].sha;
   } catch { /* empty repo: no parent */ }
 
-  const commit = await api('POST', API + '/git/commits', {
+  const commit = await withRetry(() => apiThrow('POST', API + '/git/commits', {
     message: 'JUST WORK: full project source, skills, logo, docs (FUA Studio)',
     tree: rootTree,
     parents: parent ? [parent] : [],
-  });
+  }), 'commit');
   console.log('  +commit ' + commit.sha.slice(0, 8));
 
   // ---------- 5) point refs/heads/main at the commit ----------
   if (parent) {
-    const ref = await api('PUT', API + '/git/refs/heads/' + BRANCH, { sha: commit.sha, force: true });
+    const ref = await withRetry(() => apiThrow('PUT', API + '/git/refs/heads/' + BRANCH, { sha: commit.sha, force: true }), 'ref update');
     console.log('  ^ref ' + ref.ref + ' (updated)');
   } else {
-    const ref = await api('POST', API + '/git/refs', { ref: 'refs/heads/' + BRANCH, sha: commit.sha });
+    const ref = await withRetry(() => apiThrow('POST', API + '/git/refs', { ref: 'refs/heads/' + BRANCH, sha: commit.sha }), 'ref create');
     console.log('  +ref ' + ref.ref);
   }
 
   console.log(`\n  published ${files.length} files -> https://github.com/${OWNER}/${REPO}/tree/${BRANCH}`);
-})();
+})().catch((e) => { console.error('\n  upload failed: ' + (e && e.message || e)); process.exit(1); });

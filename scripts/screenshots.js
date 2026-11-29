@@ -13,7 +13,7 @@ ipcMain.handle("skills:list", (_e, mode) => {
     return [];
   }
 });
-ipcMain.handle("app:info", () => ({ version: "1.0.3", name: "JUST WORK", studio: "FUA Studio" }));
+ipcMain.handle("app:info", () => ({ version: "1.0.4", name: "JUST WORK", studio: "FUA Studio" }));
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "docs", "screenshots");
