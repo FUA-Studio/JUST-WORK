@@ -1,8 +1,8 @@
 {
   "name": "fua-just-working",
   "productName": "JUST WORK",
-  "version": "1.0.2",
-  "description": "FUA JUST Working (JUST WORK) - a minimalist, elegant desktop work assistant by FUA Studio. Three modes: Just Working (everyday), Agent (coding/tech), Urgent (fast & cheap).",
+  "version": "1.0.3",
+  "description": "FUA JUST Working (JUST WORK) - a light, clean desktop work assistant by FUA Studio. Three modes: Just Working (everyday), Agent (coding/tech), Urgent (fast & cheap).",
   "main": "main.js",
   "author": "FUA Studio",
   "license": "GPL-3.0",
@@ -11,9 +11,10 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win --x64",
-    "icon": "node scripts/make-icon.js",
+    "icon": "node scripts/gen-logo.js",
     "generate-skills": "node scripts/generate-skills.js",
     "verify-skills": "node scripts/verify-skills.js",
+    "screenshots": "electron scripts/screenshots.js",
     "test": "node scripts/test-logic.js && node scripts/verify-skills.js"
   },
   "build": {
@@ -23,7 +24,9 @@
       "main.js",
       "preload.js",
       "src/**/*",
-      "assets/**/*",
+      "assets/skills/**/*",
+      "assets/logo/logo.png",
+      "assets/logo/icon.png",
       "package.json"
     ],
     "win": {

@@ -104,9 +104,9 @@ ipcMain.handle('llm:chat', (_e, { base, key, model, messages }) => {
         try {
           const j = JSON.parse(data);
           const m = j.choices && j.choices[0] && j.choices[0].message;
-          resolve({ ok: true, text: (m && m.content) || data.slice(0, 2000) });
+          resolve({ ok: true, text: (m && m.content) || data.slice(0, 2000), usage: j.usage || null });
         } catch {
-          resolve({ ok: true, text: data });
+          resolve({ ok: true, text: data, usage: null });
         }
       });
     });

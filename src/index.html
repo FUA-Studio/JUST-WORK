@@ -14,7 +14,7 @@
     <!-- ============ 侧边栏 ============ -->
     <aside class="sidebar">
       <div class="brand">
-        <img class="brand-logo" src="../assets/logo/logo.svg" alt="" />
+        <img class="brand-logo" src="../assets/logo/logo.png" alt="JUST WORK" />
         <div class="brand-text">
           <div class="brand-name">JUST WORK</div>
           <div class="brand-sub">FUA Studio</div>
@@ -47,6 +47,9 @@
         <button class="side-link" id="libraryBtn" type="button">
           <svg viewBox="0 0 24 24"><use href="#i-grid" /></svg>技能库<span class="side-cnt" id="libCount">55</span>
         </button>
+        <button class="side-link" id="usageBtn" type="button">
+          <svg viewBox="0 0 24 24"><use href="#i-chart" /></svg>用量
+        </button>
       </div>
 
       <div class="side-foot">
@@ -65,6 +68,7 @@
         </div>
         <div class="tb-right">
           <button class="switch" id="urgSwitch" type="button" title="Agent 与 Urgent 互切" hidden>
+            <svg class="sw-bolt" viewBox="0 0 24 24"><use href="#i-bolt" /></svg>
             <span class="sw-lbl">Urgent</span>
             <span class="sw-track"><i></i></span>
           </button>
@@ -136,6 +140,43 @@
       <div class="lib-list" id="libList"></div>
     </section>
 
+    <!-- ============ 用量管理 ============ -->
+    <section class="usage" id="usage" hidden aria-label="用量管理">
+      <header class="us-head">
+        <div class="us-title">
+          <h3>用量管理</h3>
+          <p>每日 token 用量与限额 · 数据只存本机</p>
+        </div>
+        <button class="icon-btn" id="usClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <div class="us-body">
+        <div class="us-stats">
+          <div class="us-stat"><span class="us-num" id="usToday">0</span><label>今日</label></div>
+          <div class="us-stat"><span class="us-num" id="usTodayPrompt">0</span><label>输入</label></div>
+          <div class="us-stat"><span class="us-num" id="usTodayComp">0</span><label>输出</label></div>
+          <div class="us-stat"><span class="us-num" id="usLimitVal">未设限额</span><label>每日限额</label></div>
+          <div class="us-stat"><span class="us-num" id="usRemain">—</span><label>剩余</label></div>
+        </div>
+        <div class="us-tabs" role="tablist" aria-label="时间范围">
+          <button class="us-tab" data-r="7" type="button">近 7 日</button>
+          <button class="us-tab" data-r="30" type="button">近 30 日</button>
+          <button class="us-tab" data-r="60" type="button">近 60 日</button>
+          <button class="us-tab" data-r="0" type="button">全部</button>
+        </div>
+        <div class="us-chart" id="usChart" aria-label="每日 token 用量柱状图"></div>
+        <div class="us-limit-set">
+          <label for="usLimitInput">每日限额（tokens / 天）</label>
+          <div class="us-limrow">
+            <input id="usLimitInput" type="number" min="0" step="1000" placeholder="留空 = 不限额" />
+            <button class="run-btn sm" id="usLimitSave" type="button">保存限额</button>
+          </div>
+          <p class="us-tip">到限额当天会暂停模型调用（纯计算工具不受影响），次日自动重置。</p>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ 技能面板 ============ -->
     <aside class="drawer" id="drawer" hidden aria-label="技能详情">
       <header class="drawer-head">
@@ -176,13 +217,12 @@
               <option value="deepseek">DeepSeek</option>
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic</option>
-              <option value="google">Google</option>
               <option value="custom">自定义 / 兼容接口</option>
             </select>
           </div>
           <div class="field">
             <label for="mId">模型 ID</label>
-            <input id="mId" type="text" placeholder="例如：deepseek-chat" />
+            <input id="mId" type="text" placeholder="例如：gpt-6.2-sol、deepseek-v4-pro" />
           </div>
           <div class="field">
             <label for="mBase">Base URL</label>

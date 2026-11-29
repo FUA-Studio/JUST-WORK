@@ -8,29 +8,28 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const app = $("#app");
-  const LOGO = "../assets/logo/logo.svg";
 
   const MODES = {
     "just-working": {
       label: "Just Working",
       eyebrow: "默认模式",
-      title: "今天想先做点什么？",
-      sub: "直接说一句，或者从下面挑一个技能。",
-      ph: "描述你要完成的事，例如：帮我写一份下周的项目周报…"
+      title: `今天陪你<span class="hl-work">工作</span>`,
+      sub: "文档、PPT、邮件、报表、简历。说清要做的事，或从技能库挑一个。",
+      ph: "要做什么，例如：写一份下周的项目周报"
     },
     agent: {
       label: "Agent",
       eyebrow: "技术模式",
-      title: "把难活交给 Agent。",
-      sub: "描述问题或贴一段报错，也可以从技能库挑工程技能。",
-      ph: "描述需求、贴报错、或说明要重构的代码…"
+      title: `今天陪你<span class="hl-dev">开发</span><span class="cursor"></span>`,
+      sub: "描述需求或贴报错，也可从技能库挑工程技能。",
+      ph: "需求、报错、要重构的代码…"
     },
     urgent: {
       label: "Urgent",
       eyebrow: "快速模式",
-      title: "简单的事，直接说。",
-      sub: "轻量工具集合，输入即出结果，不绕弯。",
-      ph: "要算的、要转的、要生成的，一句话说清…"
+      title: `今天<span class="hl-flash">闪速</span>解决小事`,
+      sub: "文本、编码、时间、随机、数据转换。输入即出结果。",
+      ph: "要算 / 要转 / 要生成的…"
     }
   };
 
@@ -74,7 +73,19 @@
     { id: "agnes-3-flash", name: "AGNES 3.0 Flash", tag: "推荐", provider: "agnes", model: "agnes-3.0-flash", base: "https://apihub.agnes-ai.cn/v1" },
     { id: "agnes-3-pro", name: "AGNES 3.0 Pro", tag: "", provider: "agnes", model: "agnes-3.0-pro", base: "https://apihub.agnes-ai.cn/v1" },
     { id: "agnes-25-flash", name: "AGNES 2.5 Flash", tag: "轻量", provider: "agnes", model: "agnes-2.5-flash", base: "https://apihub.agnes-ai.cn/v1" },
-    { id: "agnes-25-pro", name: "AGNES 2.5 Pro", tag: "", provider: "agnes", model: "agnes-2.5-pro", base: "https://apihub.agnes-ai.cn/v1" }
+    { id: "agnes-25-pro", name: "AGNES 2.5 Pro", tag: "", provider: "agnes", model: "agnes-2.5-pro", base: "https://apihub.agnes-ai.cn/v1" },
+    { id: "gpt-55", name: "GPT 5.5", tag: "5.5", provider: "openai", model: "gpt-5.5", base: "https://api.openai.com/v1" },
+    { id: "gpt-56-sol", name: "GPT 5.6 Sol", tag: "5.6", provider: "openai", model: "gpt-5.6-sol", base: "https://api.openai.com/v1" },
+    { id: "gpt-6-sol", name: "GPT 6 Sol", tag: "6.0", provider: "openai", model: "gpt-6-sol", base: "https://api.openai.com/v1" },
+    { id: "gpt-61-sol", name: "GPT 6.1 Sol", tag: "6.1", provider: "openai", model: "gpt-6.1-sol", base: "https://api.openai.com/v1" },
+    { id: "gpt-62-sol", name: "GPT 6.2 Sol", tag: "6.2", provider: "openai", model: "gpt-6.2-sol", base: "https://api.openai.com/v1" },
+    { id: "gpt-62-astra", name: "GPT 6.2 Astra", tag: "旗舰", provider: "openai", model: "gpt-6.2-astra", base: "https://api.openai.com/v1" },
+    { id: "claude-fable", name: "Claude Fable 5.1", tag: "最强", provider: "anthropic", model: "claude-fable-5-1", base: "https://api.anthropic.com/v1" },
+    { id: "claude-opus", name: "Claude Opus 5.5", tag: "默认", provider: "anthropic", model: "claude-opus-5-5", base: "https://api.anthropic.com/v1" },
+    { id: "claude-sonnet", name: "Claude Sonnet 5.5", tag: "均衡", provider: "anthropic", model: "claude-sonnet-5-5", base: "https://api.anthropic.com/v1" },
+    { id: "claude-haiku", name: "Claude Haiku 5.5", tag: "轻量", provider: "anthropic", model: "claude-haiku-5-5", base: "https://api.anthropic.com/v1" },
+    { id: "deepseek-pro", name: "DeepSeek V4 Pro", tag: "旗舰", provider: "deepseek", model: "deepseek-v4-pro", base: "https://api.deepseek.com/v1" },
+    { id: "deepseek-flash", name: "DeepSeek Flash", tag: "V4.1", provider: "deepseek", model: "deepseek-flash", base: "https://api.deepseek.com/v1" }
   ];
 
   const state = {
@@ -325,6 +336,121 @@
     toast("已添加模型：" + name);
   }
 
+  /* ---------------- 用量管理 ---------------- */
+  const USAGE_KEY = "jw.tokenUsage"; // { "YYYY-MM-DD": { total, prompt, completion, byModel:{id:total} } }
+  const LIMIT_KEY = "jw.dailyLimit"; // 每日 token 上限，0 = 不限
+  const pad2 = (x) => String(x).padStart(2, "0");
+  const dayKey = (d = new Date()) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  const loadUsage = () => store.get(USAGE_KEY, {});
+  const getLimit = () => store.get(LIMIT_KEY, 0);
+  const todayUsage = () => loadUsage()[dayKey()] || { total: 0, prompt: 0, completion: 0, byModel: {} };
+  const overLimit = () => { const lim = getLimit(); return lim > 0 && todayUsage().total >= lim; };
+
+  function recordUsage(usage, modelId) {
+    if (!usage) return;
+    const t = usage.total_tokens || ((usage.prompt_tokens || 0) + (usage.completion_tokens || 0));
+    if (!t) return;
+    const u = loadUsage();
+    const k = dayKey();
+    const day = u[k] || { total: 0, prompt: 0, completion: 0, byModel: {} };
+    day.total += t;
+    day.prompt += usage.prompt_tokens || 0;
+    day.completion += usage.completion_tokens || 0;
+    day.byModel[modelId || "unknown"] = (day.byModel[modelId || "unknown"] || 0) + t;
+    u[k] = day;
+    store.set(USAGE_KEY, u);
+  }
+
+  const fmtTokens = (n) => {
+    n = Number(n) || 0;
+    if (n >= 1e6) return (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1) + "M";
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + "K";
+    return String(n);
+  };
+
+  /* 用量面板 */
+  let usageRange = 30;
+  function openUsage() {
+    $("#usLimitInput").value = getLimit() || "";
+    renderUsagePanel();
+    $("#scrim").hidden = false;
+    $("#usage").hidden = false;
+    requestAnimationFrame(() => $("#usage").classList.add("open"));
+    $$(".us-tab").forEach((b) => b.classList.toggle("active", Number(b.dataset.r) === usageRange));
+  }
+  function closeUsage() {
+    const el = $("#usage");
+    el.classList.remove("open");
+    setTimeout(() => { el.hidden = true; }, 220);
+    hideScrimIfIdle();
+  }
+
+  function usageDays(range) {
+    const u = loadUsage();
+    const out = [];
+    const now = new Date();
+    const start = new Date(now);
+    if (range === 0) {
+      // 所有：取最早有数据的一天到今天
+      const keys = Object.keys(u).sort();
+      if (!keys.length) return out;
+      for (let d = new Date(keys[0] + "T00:00:00"); d <= now; d.setDate(d.getDate() + 1)) {
+        out.push({ key: dayKey(d), total: (u[dayKey(d)] || { total: 0 }).total });
+      }
+      return out;
+    }
+    start.setDate(start.getDate() - (range - 1));
+    for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+      const k = dayKey(d);
+      out.push({ key: k, total: (u[k] || { total: 0 }).total });
+    }
+    return out;
+  }
+
+  function renderUsagePanel() {
+    const days = usageDays(usageRange);
+    const lim = getLimit();
+    const max = Math.max(lim, ...days.map((d) => d.total), 1);
+    const chart = $("#usChart");
+    chart.innerHTML = "";
+    chart.classList.toggle("nolabel", usageRange === 0);
+    if (lim > 0) {
+      const line = document.createElement("div");
+      line.className = "us-limit-line";
+      line.style.bottom = (lim / max) * 100 + "%";
+      line.textContent = "限额 " + fmtTokens(lim);
+      chart.appendChild(line);
+    }
+    days.forEach((d) => {
+      const col = document.createElement("div");
+      col.className = "us-col";
+      const h = Math.max(d.total > 0 ? 4 : 1, Math.round((d.total / max) * 100));
+      const over = lim > 0 && d.total >= lim;
+      col.innerHTML =
+        `<div class="us-barwrap"><i class="us-bar${over ? " over" : ""}" style="height:${h}%"></i></div>
+         <small>${d.key.slice(5)}</small>`;
+      col.title = d.key + " · " + d.total + " tokens";
+      chart.appendChild(col);
+    });
+    if (!days.length) chart.innerHTML = '<div class="us-empty">暂无用量数据</div>';
+
+    const today = todayUsage();
+    $("#usToday").textContent = fmtTokens(today.total);
+    $("#usTodayPrompt").textContent = fmtTokens(today.prompt);
+    $("#usTodayComp").textContent = fmtTokens(today.completion);
+    $("#usLimitVal").textContent = lim > 0 ? fmtTokens(lim) : "未设限额";
+    const remain = lim > 0 ? Math.max(0, lim - today.total) : null;
+    $("#usRemain").textContent = remain === null ? "—" : fmtTokens(remain);
+    $("#usRemain").classList.toggle("warn", remain !== null && remain < lim * 0.2);
+  }
+
+  function saveLimit() {
+    const v = parseInt($("#usLimitInput").value, 10) || 0;
+    store.set(LIMIT_KEY, v);
+    toast(v > 0 ? "已设每日限额 " + fmtTokens(v) + " tokens" : "已取消限额");
+    renderUsagePanel();
+  }
+
   /* ---------------- 快捷技能 ---------------- */
   function pickQuick(list, n = 5) {
     const seen = new Set();
@@ -381,10 +507,10 @@
     hideWelcome();
     const wrap = document.createElement("div");
     wrap.className = "msg msg-ai";
+    const m = currentModel();
     wrap.innerHTML =
-      `<img class="av" src="${LOGO}" alt="">
-       <div class="ai-body">
-         <div class="ai-meta"><b>JUST WORK</b><span class="dot"></span><span>${esc(MODES[state.mode].label)}</span><span class="dot"></span><span>${esc(currentModel().name)}</span></div>
+      `<div class="ai-body">
+         <div class="ai-src">${esc(m.model || m.name)}</div>
          <div class="ai-text"></div>
        </div>`;
     const body = wrap.querySelector(".ai-text");
@@ -399,10 +525,10 @@
     hideWelcome();
     const wrap = document.createElement("div");
     wrap.className = "msg msg-ai";
+    const m = currentModel();
     wrap.innerHTML =
-      `<img class="av" src="${LOGO}" alt="">
-       <div class="ai-body">
-         <div class="ai-meta"><b>JUST WORK</b><span class="dot"></span><span>${esc(currentModel().name)}</span></div>
+      `<div class="ai-body">
+         <div class="ai-src">${esc(m.model || m.name)}</div>
          <div class="ai-text"><span class="typing"><i></i><i></i><i></i></span></div>
        </div>`;
     $("#msgs").appendChild(wrap);
@@ -445,11 +571,15 @@
   function resultCard(skill, out) {
     const card = document.createElement("div");
     card.className = "result";
+    const skillMdBtn = skill.skillmd
+      ? `<button class="result-btn" data-act="skillmd" type="button"><svg viewBox="0 0 24 24"><use href="#i-file"/></svg>SKILL.md</button>`
+      : "";
     card.innerHTML =
       `<div class="result-head">
          <span class="result-skill">${esc(skill.name)}</span>
          <span class="result-tag">${esc(skill.cat)}</span>
          <span class="result-acts">
+           ${skillMdBtn}
            <button class="result-btn" data-act="copy" type="button"><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg>复制</button>
            <button class="result-btn" data-act="save" type="button"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>保存</button>
          </span>
@@ -458,6 +588,9 @@
     pre.className = "result-pre";
     pre.textContent = out;
     card.appendChild(pre);
+    if (skill.skillmd) {
+      card.querySelector('[data-act="skillmd"]').addEventListener("click", () => copyText(skill.skillmd));
+    }
     card.querySelector('[data-act="copy"]').addEventListener("click", () => copyText(out));
     card.querySelector('[data-act="save"]').addEventListener("click", () => saveText(skill, out));
     return card;
@@ -483,7 +616,7 @@
     if (window.jw && window.jw.chat) {
       const r = await window.jw.chat({ base, key: model.key, model: modelId, messages });
       if (!r || !r.ok) throw new Error((r && r.error) || "调用失败");
-      return r.text;
+      return { text: r.text, usage: r.usage || null };
     }
 
     // 浏览器预览：直接 fetch
@@ -496,9 +629,9 @@
     const raw = await res.text();
     if (!res.ok) throw new Error(`HTTP ${res.status}：${raw.slice(0, 180)}`);
     let j;
-    try { j = JSON.parse(raw); } catch { return raw; }
+    try { j = JSON.parse(raw); } catch { return { text: raw, usage: null }; }
     const msg = j.choices && j.choices[0] && j.choices[0].message;
-    return (msg && msg.content) || raw.slice(0, 800);
+    return { text: (msg && msg.content) || raw.slice(0, 800), usage: j.usage || null };
   }
 
   function promptPreview(skill, input) {
@@ -511,7 +644,7 @@
     const pre = document.createElement("pre");
     pre.className = "result-pre";
     pre.hidden = true;
-    pre.textContent = `[system]\n${skill.script || ""}\n\n[user]\n${input}`;
+    pre.textContent = `[system]\n${systemFor(skill)}\n\n[user]\n${input}`;
     b.addEventListener("click", () => { pre.hidden = !pre.hidden; });
     box.appendChild(b);
     const wrap = document.createElement("div");
@@ -574,10 +707,11 @@
 
   function systemFor(skill) {
     if (skill.imported) return skill.script || "";
+    if (skill.body) return skill.body; // 内置技能：真实 SKILL.md 正文
     return [
-      `你是「${skill.name}」助手，分类：${skill.cat}。`,
+      `你是「${skill.name}」，分类：${skill.cat}。`,
       `任务：${skill.desc}`,
-      "直接产出成品，不要说“好的我来帮你”这类开场白。",
+      "直接产出成品，不要开场白、寒暄、免责声明。",
       skill.tpl ? `参考输出结构（可以增删，但要点要齐）：\n${skill.tpl}` : ""
     ].filter(Boolean).join("\n\n");
   }
@@ -594,15 +728,26 @@
 
   async function callSkill(skill, input) {
     const model = currentModel();
+    if (overLimit()) {
+      const typing = typingMessage();
+      setTimeout(() => {
+        typing.remove();
+        aiMessage(
+          "今日 token 用量已达限额（" + fmtTokens(getLimit()) + "），模型调用已暂停。" +
+          "点左侧「用量」可调高限额，或等明天自动重置。"
+        );
+      }, 160);
+      return;
+    }
     const typing = typingMessage();
     try {
       const sys = skill ? systemFor(skill) : BASE_SYSTEM;
       const usr = skill ? `任务输入：\n${input}` : input;
-      const out = await callModel(model, sys, usr);
+      const { text: out, usage } = await callModel(model, sys, usr);
+      recordUsage(usage, model.id);
       typing.remove();
       if (skill) {
-        aiMessage(`「${skill.name}」· ${model.name}`,
-          resultCard({ name: skill.name, cat: skill.cat, ext: "md" }, out));
+        aiMessage(null, resultCard(skill, out));
       } else {
         aiMessage(out);
       }
@@ -659,6 +804,7 @@
   }
 
   function hideScrimIfIdle() {
+    if (!$("#usage").hidden) return; // 用量面板在用遮罩
     if ($("#drawer").hidden || !$("#drawer").classList.contains("open")) {
       if ($("#library").hidden) $("#scrim").hidden = true;
     }
@@ -738,7 +884,7 @@
     if (skill.imported) { runImported(skill, vals.input || ""); return; }
     if (skill.fn) { // 纯计算工具（Urgent）不依赖模型，本地直接出结果
       const out = runSkill(skill, vals);
-      aiMessage(`「${skill.name}」结果：`, resultCard(skill, out));
+      aiMessage(null, resultCard(skill, out));
       return;
     }
     showModelNeeded(skill);
@@ -833,7 +979,7 @@
     $$(".mode-item").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
     $("#pageTitle").textContent = MODES[mode].label;
     $("#heroEyebrow").textContent = MODES[mode].eyebrow;
-    $("#heroTitle").textContent = MODES[mode].title;
+    $("#heroTitle").innerHTML = MODES[mode].title;
     $("#heroSub").textContent = MODES[mode].sub;
     $("#prompt").placeholder = MODES[mode].ph;
     $("#welcome").hidden = false;
@@ -924,6 +1070,17 @@
     $("#newChatBtn").addEventListener("click", newChat);
     $("#urgSwitch").addEventListener("click", () => setMode(state.mode === "urgent" ? "agent" : "urgent"));
 
+    // 用量管理
+    $("#usageBtn").addEventListener("click", openUsage);
+    $("#usClose").addEventListener("click", closeUsage);
+    $("#usLimitSave").addEventListener("click", saveLimit);
+    $("#usLimitInput").addEventListener("keydown", (e) => { if (e.key === "Enter") saveLimit(); });
+    $$(".us-tab").forEach((b) => b.addEventListener("click", () => {
+      usageRange = Number(b.dataset.r);
+      renderUsagePanel();
+      $$(".us-tab").forEach((x) => x.classList.toggle("active", x === b));
+    }));
+
     $("#drawerClose").addEventListener("click", closeDrawer);
     $("#runBtn").addEventListener("click", runFromDrawer);
     $("#clearBtn").addEventListener("click", () => { if (state.open) buildForm(state.open); });
@@ -934,6 +1091,7 @@
     $("#scrim").addEventListener("click", () => {
       if (!$("#library").hidden) closeLibrary();
       if (!$("#drawer").hidden) closeDrawer();
+      if (!$("#usage").hidden) closeUsage();
     });
 
     document.addEventListener("click", (e) => {
@@ -949,6 +1107,7 @@
         if (!$("#modelMenu").hidden) return closeModelMenu();
         if (!$("#library").hidden) return closeLibrary();
         if (!$("#drawer").hidden) return closeDrawer();
+        if (!$("#usage").hidden) return closeUsage();
       }
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "k") {

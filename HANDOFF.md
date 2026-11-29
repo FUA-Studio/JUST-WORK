@@ -37,13 +37,22 @@ Urgent 通过右上角开关与 Agent 互切。
 模型按钮 → 选一个 → 弹出配置框，填：
 
 - **显示名称**：随便写，会出现在按钮和回复里
-- **提供商**：AGNES / DeepSeek / OpenAI / Anthropic / Google / 自定义
-- **模型 ID**：如 `agnes-3.0-flash`、`deepseek-chat`
+- **提供商**：AGNES / DeepSeek / OpenAI / Anthropic / 自定义
+- **模型 ID**：如 `agnes-3.0-flash`、`gpt-6.2-sol`
 - **Base URL**：如 `https://apihub.agnes-ai.cn/v1`（AGNES；留空会按提供商自动补默认值）
 - **API Key**：存在本机 `localStorage`，不上传、不写进安装包
 
 点「保存并选用」后会变成你自己的模型（菜单里标「已连接」）。
-预置的是 4 个 AGNES 模型（3.0-flash / 3.0-pro / 2.5-flash / 2.5-pro，列表来自 `GET /v1/models` 实测），点它们会跳到配置框——**必须填 Key 才会真正发请求**。
+预置共 16 个，点它们会跳到配置框——**只预填模型 ID 和 Base URL，必须自己填 Key 才会真正发请求**：
+
+| 预置 | 模型 ID | 来源核对（2026-11） |
+|---|---|---|
+| AGNES ×4 | `agnes-3.0-flash` / `agnes-3.0-pro` / `agnes-2.5-flash` / `agnes-2.5-pro` | `GET /v1/models` 实测 |
+| GPT 5.5→6.2 | `gpt-5.5`、`gpt-5.6-sol`、`gpt-6-sol`、`gpt-6.1-sol`、`gpt-6.2-sol`、`gpt-6.2-astra`（旗舰） | openai 官方仓 `codex` model-provider 清单；6.3/6.4 零命中，确认 6.2 为最新 |
+| Claude 四系 | `claude-fable-5-1`（最强）、`claude-opus-5-5`（官方默认款）、`claude-sonnet-5-5`、`claude-haiku-5-5`（轻量） | anthropics 官方模型目录（skills 仓 models.md） |
+| DeepSeek ×2 | `deepseek-v4-pro`（旗舰，即 V4-Pro-0813）、`deepseek-flash`（当前由 V4.1-Flash-1017 提供，2026-10-17 发布，最新） | 官方定价页 + 官方 changelog |
+
+Gemini 未预置（按要求去掉）；提供商下拉里留「自定义 / 兼容接口」可手动加任意供应商。各家持续发新版，模型 ID 失效时直接在配置框改。
 
 请求路径：
 `渲染层 callModel() → preload 暴露的 window.jw.chat → 主进程 ipcMain 'llm:chat' → https 请求 → 回传文本`

@@ -16,20 +16,55 @@ function normalize(list, mode) {
     if (!s.id || seen.has(s.id)) throw new Error(`[mode:${mode}] bad/dup skill id: ${s.id}`);
     seen.add(s.id);
     const io = (s.io || []).map(([k, l, t = 'text']) => ({ k, l, t }));
-    return {
+    const tpl = s.tpl || '';
+    const rec = {
       id: s.id,
       name: s.n,
       cat: s.c,
       desc: s.d,
       io,
-      tpl: s.tpl || '',
+      tpl,
       fn: s.fn || null,
       out: s.out || 'md',
       lang: s.lang || null,
       ext: extFor(s.out),
       mode
     };
+    // 真实 SKILL.md：frontmatter + 指令正文。body 用于喂模型（system prompt），
+    // skillmd 是带 frontmatter 的完整文件，供界面查看 / 导出。
+    rec.body = skillBody(rec);
+    rec.skillmd = skillMd(rec);
+    return rec;
   });
+}
+
+/* 喂给模型的 system 指令（SKILL.md 正文，不含 frontmatter） */
+function skillBody(rec) {
+  const ioLines = (rec.io || []).filter((f) => f.l).map((f) => `- ${f.l}（字段 ${f.k}）`);
+  const sections = [
+    `# 角色\n你是「${rec.name}」的资深执行者（分类：${rec.cat}）。`,
+    `# 任务\n${rec.desc}\n根据用户输入，直接产出一份可交付的成品。`
+  ];
+  if (ioLines.length) sections.push(`# 输入字段\n${ioLines.join('\n')}`);
+  sections.push(rec.tpl
+    ? `# 输出格式（Markdown，照此结构填写）\n${rec.tpl}`
+    : '# 输出\n直接输出计算 / 处理结果，不附加解释。');
+  const rules = rec.fn
+    ? ['- 这是本地纯计算工具，结果由工具直接算出，不依赖模型。']
+    : [
+        '- 直接给成品，不要开场白、寒暄、免责声明。',
+        '- 依据输入填写；输入没有的字段留空或按最常见情况补全并注明假设，不编造数据。',
+        '- 用中文，Markdown 小标题与列表保持清晰。'
+      ];
+  sections.push(`# 规则\n${rules.join('\n')}`);
+  return sections.join('\n\n');
+}
+
+/* 完整 SKILL.md 文本（带 frontmatter） */
+function skillMd(rec) {
+  const fm = [`name: ${rec.name}`, `description: ${rec.desc}`];
+  if (rec.fn) fm.push(`tool: ${rec.fn}`);
+  return `---\n${fm.join('\n')}\n---\n\n${rec.body}\n`;
 }
 
 function extFor(out) {
